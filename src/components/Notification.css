@@ -1,0 +1,67 @@
+.notification {
+  position: fixed !important;
+  top: 20px !important;
+  right: 20px !important;
+  padding: 1rem 1.5rem !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 1rem !important;
+  z-index: 99999 !important;
+  animation: slideIn 0.3s ease-out !important;
+  min-width: 300px !important;
+  max-width: 400px !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  border: none !important;
+  cursor: default !important;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(400px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.notification-info {
+  background-color: #2196F3;
+  color: white;
+  border-left: 4px solid #1976D2;
+}
+
+.notification-success {
+  background-color: #4CAF50 !important;
+  color: white !important;
+  border-left: 4px solid #388E3C !important;
+}
+
+.notification-error {
+  background-color: #f44336 !important;
+  color: white !important;
+  border-left: 4px solid #D32F2F !important;
+}
+
+.notification-close {
+  background: transparent !important;
+  color: white !important;
+  font-size: 1.5rem !important;
+  padding: 0 !important;
+  width: 24px !important;
+  height: 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-left: auto !important;
+  border: none !important;
+  cursor: pointer !important;
+}
+
+.notification-close:hover {
+  opacity: 0.8;
+}

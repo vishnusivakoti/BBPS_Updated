@@ -1,0 +1,243 @@
+.transactions-page {
+  min-height: 100vh;
+  background-color: var(--light-gray);
+}
+
+.dashboard-nav {
+  background-color: var(--navy-blue);
+  padding: 1rem 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nav-left h2 {
+  color: var(--white);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.nav-center {
+  display: flex;
+  gap: 2rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--white);
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  transition: background-color 0.3s;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.nav-b-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.btn-logout {
+  background-color: var(--white);
+  color: var(--navy-blue);
+  padding: 0.6rem 1.5rem;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.btn-logout:hover {
+  background-color: var(--light-gray);
+}
+
+.transactions-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.transactions-content h1 {
+  color: var(--navy-blue);
+  margin-bottom: 2rem;
+}
+
+.search-section {
+  background-color: var(--white);
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.search-filters {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.search-filters select,
+.search-filters input {
+  padding: 0.8rem;
+  border: 2px solid var(--border-gray);
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.search-filters select {
+  min-width: 200px;
+}
+
+.search-filters input {
+  flex: 1;
+  max-width: 400px;
+}
+
+.search-filters input:focus,
+.search-filters select:focus {
+  outline: none;
+  border-color: var(--navy-blue);
+}
+
+.btn-search {
+  background-color: var(--navy-blue);
+  color: var(--white);
+  padding: 0.8rem 2rem;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.btn-search:hover {
+  background-color: var(--light-navy);
+}
+
+.transactions-table-container {
+  background-color: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  overflow-x: auto;
+}
+
+.transactions-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.transactions-table th,
+.transactions-table td {
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-gray);
+}
+
+.transactions-table th {
+  background-color: var(--navy-blue);
+  color: var(--white);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+
+.transactions-table tbody tr:hover {
+  background-color: rgba(0, 61, 130, 0.05);
+}
+
+.biller-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.biller-info strong {
+  color: var(--navy-blue);
+}
+
+.biller-info small {
+  color: var(--text-dark);
+  font-size: 0.8rem;
+  font-family: monospace;
+}
+
+.transactions-table code {
+  background-color: var(--light-gray);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-family: monospace;
+}
+
+.amount {
+  font-weight: 600;
+  color: var(--navy-blue);
+  font-size: 1.1rem;
+}
+
+.status {
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.status.success {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.status.failed {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.loading,
+.no-data {
+  text-align: center;
+  padding: 3rem;
+  color: var(--text-dark);
+  font-size: 1.1rem;
+}
+
+@media (max-width: 768px) {
+  .nav-center {
+    display: none;
+  }
+
+  .search-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-filters select,
+  .search-filters input {
+    width: 100%;
+    max-width: none;
+  }
+
+  .transactions-table {
+    font-size: 0.85rem;
+  }
+
+  .transactions-table th,
+  .transactions-table td {
+    padding: 0.5rem;
+  }
+}

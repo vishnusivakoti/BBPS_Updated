@@ -1,0 +1,281 @@
+.dashboard {
+  min-height: 100vh;
+  background-color: var(--light-gray);
+}
+
+/* Navbar */
+.dashboard-nav {
+  background-color: var(--navy-blue);
+  padding: 1rem 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nav-left h2 {
+  color: var(--white);
+  font-size: 1.5rem;
+}
+
+.nav-center {
+  display: flex;
+  gap: 2rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--white);
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  transition: background-color 0.3s;
+}
+
+.nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.nav-b-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.nav-item span {
+  font-weight: 500;
+}
+
+.btn-logout {
+  background-color: var(--white);
+  color: var(--navy-blue);
+  padding: 0.6rem 1.5rem;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.btn-logout:hover {
+  background-color: var(--light-gray);
+  transform: translateY(-2px);
+}
+
+/* Dashboard Content */
+.dashboard-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 3rem 2rem;
+}
+
+.welcome-section {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.welcome-section h1 {
+  color: var(--navy-blue);
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.welcome-section p {
+  color: var(--text-dark);
+  font-size: 1.2rem;
+}
+
+/* BBPS Services Scroll */
+.bbps-services {
+  margin-bottom: 3rem;
+  overflow: hidden;
+}
+
+.bbps-services h2 {
+  color: var(--navy-blue);
+  margin-bottom: 1.5rem;
+}
+
+.services-scroll {
+  overflow: hidden;
+  background: linear-gradient(90deg, rgba(0,61,130,0.05) 0%, rgba(0,61,130,0.02) 50%, rgba(0,61,130,0.05) 100%);
+  padding: 1.5rem 0;
+  border-radius: 12px;
+}
+
+.services-track {
+  display: flex;
+  gap: 1.5rem;
+  animation: scroll 40s linear infinite;
+}
+
+.service-item {
+  background-color: var(--white);
+  padding: 1rem 2rem;
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--navy-blue);
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  font-size: 1rem;
+}
+
+@keyframes scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.services-scroll:hover .services-track {
+  animation-play-state: paused;
+}
+
+/* Quick Actions */
+.quick-actions {
+  margin-bottom: 3rem;
+}
+
+.quick-actions h2 {
+  color: var(--navy-blue);
+  margin-bottom: 1.5rem;
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 2rem;
+}
+
+.action-card {
+  background-color: var(--white);
+  padding: 2rem;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s;
+}
+
+.action-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0, 61, 130, 0.2);
+}
+
+.action-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.action-card h3 {
+  color: var(--navy-blue);
+  margin-bottom: 1rem;
+}
+
+.btn-action {
+  background-color: var(--navy-blue);
+  color: var(--white);
+  padding: 0.6rem 1.5rem;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.btn-action:hover {
+  background-color: var(--light-navy);
+  transform: translateY(-2px);
+}
+
+/* Recent Transactions */
+.recent-transactions {
+  background-color: var(--white);
+  padding: 2rem;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.recent-transactions h2 {
+  color: var(--navy-blue);
+  margin-bottom: 1.5rem;
+}
+
+.no-transactions {
+  text-align: center;
+  color: var(--text-dark);
+  padding: 2rem;
+}
+
+.transactions-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.transactions-table th,
+.transactions-table td {
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--light-gray);
+}
+
+.transactions-table th {
+  background-color: var(--light-gray);
+  color: var(--navy-blue);
+  font-weight: 600;
+}
+
+.transactions-table tbody tr:hover {
+  background-color: rgba(0, 61, 130, 0.05);
+}
+
+.status {
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.status.success {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.status.failed {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.btn-view-all {
+  width: 100%;
+  background-color: var(--navy-blue);
+  color: var(--white);
+  padding: 0.8rem;
+  border-radius: 6px;
+  font-weight: 600;
+  margin-top: 1rem;
+  transition: all 0.3s;
+}
+
+.btn-view-all:hover {
+  background-color: var(--light-navy);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .nav-center {
+    display: none;
+  }
+
+  .actions-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
