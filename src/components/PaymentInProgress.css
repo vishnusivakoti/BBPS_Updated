@@ -1,0 +1,106 @@
+.pip-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10001;
+}
+
+.pip-modal {
+  background: white;
+  border-radius: 12px;
+  padding: 40px;
+  max-width: 500px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+.pip-icon {
+  font-size: 80px;
+  margin-bottom: 20px;
+  animation: pip-spin 2s linear infinite;
+}
+
+@keyframes pip-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.pip-modal h2 {
+  color: #ff9800;
+  margin-bottom: 10px;
+  font-size: 28px;
+}
+
+.pip-message {
+  color: #666;
+  margin-bottom: 30px;
+  font-size: 16px;
+}
+
+.pip-details {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 30px;
+  text-align: left;
+}
+
+.pip-detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.pip-detail-row:last-child {
+  border-bottom: none;
+}
+
+.pip-detail-row span {
+  color: #666;
+}
+
+.pip-detail-row strong {
+  color: #333;
+}
+
+.pip-actions {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+}
+
+.pip-btn-check,
+.pip-btn-home {
+  padding: 12px 30px;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.pip-btn-check {
+  background: #ff9800;
+  color: white;
+}
+
+.pip-btn-check:hover {
+  background: #e68900;
+}
+
+.pip-btn-home {
+  background: #6c757d;
+  color: white;
+}
+
+.pip-btn-home:hover {
+  background: #5a6268;
+}

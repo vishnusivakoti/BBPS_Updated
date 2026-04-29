@@ -1,0 +1,26 @@
+.custom-button {
+  height: 50px;
+  padding: 0 32px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+  background-color: var(--button-color);
+  color: white;
+  min-width: fit-content;
+  width: auto;
+}
+
+.custom-button:hover:not(:disabled) {
+  background-color: var(--button-hover-color);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.custom-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

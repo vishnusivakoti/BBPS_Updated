@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import Sidebar from './Sidebar';
+import bAssuredLogo from '../assets/Bharat Connect Primary Logo_SVG.svg';
+import './TrackComplaint.css';
 
 const TrackComplaint: React.FC = () => {
+
   const [complaintId, setComplaintId] = useState('');
   const [loading, setLoading] = useState(false);
   const [complaint, setComplaint] = useState<any>(null);
@@ -16,7 +20,7 @@ const TrackComplaint: React.FC = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(
-        `http://51.21.113.211:8080/api/v1/billavenue/complaint/track/${complaintId}`,
+        `/api/v1/billavenue/complaints/track/${complaintId}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
@@ -37,8 +41,14 @@ const TrackComplaint: React.FC = () => {
   };
 
   return (
-    <div style={{ backgroundColor: 'white', padding: '30px', borderRadius: '10px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' }}>
-      <h2 style={{ marginBottom: '20px', color: '#004c8c' }}>Track Complaint Status</h2>
+    <div className="track-complaint-page">
+      <Sidebar active="tickets" />
+      <div className="track-complaint-content">
+        <div className="page-header">
+          <h1>Track Complaint Status</h1>
+          <img src={bAssuredLogo} alt="B Assured" className="page-logo" />
+        </div>
+        <div className="track-form-container">
       
       <form onSubmit={handleTrack} style={{ marginBottom: '30px' }}>
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -111,6 +121,8 @@ const TrackComplaint: React.FC = () => {
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://51.21.113.211:8080/api/v1';
+const API_BASE_URL = '/api/v1';
 
 export interface RegisterRequest {
   name: string;

@@ -1,39 +1,72 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { removeToken, getToken } from '../services/authService';
-import axios from 'axios';
-import bLogo from '../assets/B mnemonic_PNG.png';
-import logo from '../assets/logo.png';
+import { getToken } from '../services/authService';
+import { billService } from '../services/billService';
+import Sidebar from '../components/Sidebar';
 import './Dashboard.css';
 
 interface Transaction {
   id: number;
-  billerId: string;
+  createdAt: number[];
   billerName: string;
-  transactionRefId: string;
-  amount: string;
-  status: string;
-  transactionDate: string;
+  consumerNumber: string;
+  txnRefId: string;
+  requestId: string;
+  respAmount: string;
   paymentMode: string;
+  responseCode: string;
+  responseReason: string;
+}
+
+interface Analytics {
+  totalTransactions: number;
+  successfulTransactions: number;
+  failedTransactions: number;
+  inProgressTransactions: number;
+  totalSuccessAmount: number;
+  totalFailedAmount: number;
+  mostTransactionedService: string;
 }
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
+  const [analytics, setAnalytics] = useState<Analytics>({
+    totalTransactions: 0,
+    successfulTransactions: 0,
+    failedTransactions: 0,
+    inProgressTransactions: 0,
+    totalSuccessAmount: 0,
+    totalFailedAmount: 0,
+    mostTransactionedService: 'N/A'
+  });
 
   useEffect(() => {
     fetchTransactions();
+    const email = localStorage.getItem('userEmail') || '';
+    setUserEmail(email);
   }, []);
 
   const fetchTransactions = async () => {
     setLoading(true);
     try {
       const token = getToken();
-      const response = await axios.get('http://51.21.113.211:8080/api/v1/transactions/history', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setTransactions(response.data.data.slice(0, 5));
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+      const response = await billService.getAllTransactions(token);
+      if (response.success) {
+        const sorted = [...response.data].sort((a, b) => {
+          const dateA = new Date(a.createdAt[0], a.createdAt[1] - 1, a.createdAt[2], a.createdAt[3], a.createdAt[4], a.createdAt[5]);
+          const dateB = new Date(b.createdAt[0], b.createdAt[1] - 1, b.createdAt[2], b.createdAt[3], b.createdAt[4], b.createdAt[5]);
+          return dateB.getTime() - dateA.getTime();
+        });
+        setTransactions(sorted.slice(0, 5));
+        calculateAnalytics(response.data);
+      }
     } catch (error) {
       console.error('Failed to fetch transactions', error);
     } finally {
@@ -41,108 +74,120 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const handleLogout = () => {
-    removeToken();
-    navigate('/login');
+  const calculateAnalytics = (allTransactions: Transaction[]) => {
+    const successful = allTransactions.filter(t => t.responseCode === '000');
+    const failed = allTransactions.filter(t => t.responseCode !== '000' && t.responseCode !== '111' && t.responseCode !== '888');
+    const inProgress = allTransactions.filter(t => t.responseCode === '111' || t.responseCode === '888');
+    
+    const successAmount = successful.reduce((sum, t) => sum + parseInt(t.respAmount), 0);
+    const failedAmount = failed.reduce((sum, t) => sum + parseInt(t.respAmount || '0'), 0);
+    
+    const serviceCount: { [key: string]: number } = {};
+    allTransactions.forEach(t => {
+      serviceCount[t.billerName] = (serviceCount[t.billerName] || 0) + 1;
+    });
+    const mostService = Object.keys(serviceCount).reduce((a, b) => serviceCount[a] > serviceCount[b] ? a : b, 'N/A');
+    
+    setAnalytics({
+      totalTransactions: allTransactions.length,
+      successfulTransactions: successful.length,
+      failedTransactions: failed.length,
+      inProgressTransactions: inProgress.length,
+      totalSuccessAmount: successAmount,
+      totalFailedAmount: failedAmount,
+      mostTransactionedService: mostService
+    });
+  };
+
+  const formatDate = (dateArray: number[]) => {
+    const [year, month, day, hour, minute, second] = dateArray;
+    return new Date(year, month - 1, day, hour, minute, second).toLocaleString('en-IN');
+  };
+
+  const getStatusLabel = (code: string) => {
+    if (code === '000') return 'Success';
+    if (code === '111' || code === '888') return 'In Progress';
+    return 'Failed';
+  };
+
+  const getStatusClass = (code: string) => {
+    if (code === '000') return 'success';
+    if (code === '111' || code === '888') return 'in-progress';
+    return 'failed';
+  };
+
+  const isInProgress = (code: string) => code === '111' || code === '888';
+
+  const handleTransactionClick = async (txn: Transaction) => {
+    if (!isInProgress(txn.responseCode)) return;
+    
+    try {
+      const token = getToken();
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+      const response = await billService.checkTransactionStatus(txn.txnRefId, token);
+      if (response.success) {
+        await fetchTransactions();
+      }
+    } catch (error) {
+      console.error('Failed to check status', error);
+    }
   };
 
   return (
     <div className="dashboard">
-      {/* Navbar */}
-      <nav className="dashboard-nav">
-        <div className="nav-container">
-          <div className="nav-left">
-            <img src={logo} alt="IND1APE" style={{ width: '35px', height: '35px', marginRight: '8px' }} />
-            <h2>IND1APE</h2>
-          </div>
-          <div className="nav-center">
-            <div className="nav-item" onClick={() => navigate('/paybills')}>
-              <img src={bLogo} alt="Pay Bills" className="nav-b-logo" />
-              <span>Pay Bills</span>
-            </div>
-            <div className="nav-item" onClick={() => navigate('/transactions')}>
-              <span>Transactions</span>
-            </div>
-            <div className="nav-item" onClick={() => navigate('/complaints')}>
-              <span>Complaints</span>
-            </div>
-          </div>
-          <div className="nav-right">
-            <button className="btn-logout" onClick={handleLogout}>
-              Logout
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* Dashboard Content */}
+      <Sidebar active="dashboard" />
       <div className="dashboard-content">
-        <div className="welcome-section">
-          <h1>Welcome to Your Dashboard</h1>
-          <p>Manage all your bill payments in one place</p>
+        <div className="dashboard-header">
+          <h1>Dashboard</h1>
+          <div className="user-info">
+            <div className="user-avatar">👤</div>
+            <div className="user-details">
+              <span className="user-role">Retailer</span>
+              <span className="user-email">{userEmail}</span>
+            </div>
+          </div>
         </div>
 
-        <div className="bbps-services">
-          <h2>BBPS Services</h2>
-          <div className="services-scroll">
-            <div className="services-track">
-              <div className="service-item">💡 Electricity</div>
-              <div className="service-item">📱 Mobile Postpaid</div>
-              <div className="service-item">📱 Mobile Prepaid</div>
-              <div className="service-item">📺 DTH</div>
-              <div className="service-item">🌐 Broadband</div>
-              <div className="service-item">🔥 LPG Gas</div>
-              <div className="service-item">💳 Credit Card</div>
-              <div className="service-item">💰 Loan Repayment</div>
-              <div className="service-item">🚗 Fastag</div>
-              <div className="service-item">🏥 Insurance</div>
-              <div className="service-item">📞 Landline</div>
-              <div className="service-item">📡 Cable TV</div>
-              <div className="service-item">💧 Water</div>
-              <div className="service-item">🏛️ Municipal Taxes</div>
-              <div className="service-item">🎓 Education Fees</div>
-              <div className="service-item">🏠 Housing Society</div>
-              <div className="service-item">🚨 eChallan</div>
-              <div className="service-item">⚡ Prepaid Meter</div>
-              <div className="service-item">🎫 Subscription</div>
-              <div className="service-item">🏢 Rental</div>
-              <div className="service-item">🤝 Donation</div>
-              <div className="service-item">🔌 EV Recharge</div>
-              <div className="service-item">🚛 Fleet Card</div>
-              <div className="service-item">🏦 Recurring Deposit</div>
-              <div className="service-item">👥 Clubs & Associations</div>
-              <div className="service-item">🎯 NCMC Recharge</div>
-              <div className="service-item">💼 National Pension</div>
-              <div className="service-item">🏪 Agent Collection</div>
-              {/* Duplicate for seamless loop */}
-              <div className="service-item">💡 Electricity</div>
-              <div className="service-item">📱 Mobile Postpaid</div>
-              <div className="service-item">📱 Mobile Prepaid</div>
-              <div className="service-item">📺 DTH</div>
-              <div className="service-item">🌐 Broadband</div>
-              <div className="service-item">🔥 LPG Gas</div>
-              <div className="service-item">💳 Credit Card</div>
-              <div className="service-item">💰 Loan Repayment</div>
-              <div className="service-item">🚗 Fastag</div>
-              <div className="service-item">🏥 Insurance</div>
-              <div className="service-item">📞 Landline</div>
-              <div className="service-item">📡 Cable TV</div>
-              <div className="service-item">💧 Water</div>
-              <div className="service-item">🏛️ Municipal Taxes</div>
-              <div className="service-item">🎓 Education Fees</div>
-              <div className="service-item">🏠 Housing Society</div>
-              <div className="service-item">🚨 eChallan</div>
-              <div className="service-item">⚡ Prepaid Meter</div>
-              <div className="service-item">🎫 Subscription</div>
-              <div className="service-item">🏢 Rental</div>
-              <div className="service-item">🤝 Donation</div>
-              <div className="service-item">🔌 EV Recharge</div>
-              <div className="service-item">🚛 Fleet Card</div>
-              <div className="service-item">🏦 Recurring Deposit</div>
-              <div className="service-item">👥 Clubs & Associations</div>
-              <div className="service-item">🎯 NCMC Recharge</div>
-              <div className="service-item">💼 National Pension</div>
-              <div className="service-item">🏪 Agent Collection</div>
+        <div className="transaction-analytics">
+          <h2>Transaction Analysis</h2>
+          <div className="analytics-grid">
+            <div className="analytics-card">
+              <div className="analytics-icon">📊</div>
+              <div className="analytics-value">{analytics.totalTransactions}</div>
+              <div className="analytics-label">Total Transactions</div>
+            </div>
+            <div className="analytics-card success">
+              <div className="analytics-icon">✅</div>
+              <div className="analytics-value">{analytics.successfulTransactions}</div>
+              <div className="analytics-label">Successful</div>
+            </div>
+            <div className="analytics-card failed">
+              <div className="analytics-icon">❌</div>
+              <div className="analytics-value">{analytics.failedTransactions}</div>
+              <div className="analytics-label">Failed</div>
+            </div>
+            <div className="analytics-card pending">
+              <div className="analytics-icon">⏳</div>
+              <div className="analytics-value">{analytics.inProgressTransactions}</div>
+              <div className="analytics-label">In Progress</div>
+            </div>
+            <div className="analytics-card amount-success">
+              <div className="analytics-icon">💰</div>
+              <div className="analytics-value">₹{(analytics.totalSuccessAmount / 100).toFixed(2)}</div>
+              <div className="analytics-label">Total Success Amount</div>
+            </div>
+            <div className="analytics-card amount-failed">
+              <div className="analytics-icon">💸</div>
+              <div className="analytics-value">₹{(analytics.totalFailedAmount / 100).toFixed(2)}</div>
+              <div className="analytics-label">Total Failed Amount</div>
+            </div>
+            <div className="analytics-card service">
+              <div className="analytics-icon">🏆</div>
+              <div className="analytics-value" style={{ fontSize: '1rem' }}>{analytics.mostTransactionedService}</div>
+              <div className="analytics-label">Most Transactioned Service</div>
             </div>
           </div>
         </div>
@@ -166,12 +211,17 @@ const Dashboard: React.FC = () => {
                   </thead>
                   <tbody>
                     {transactions.map((txn) => (
-                      <tr key={txn.id}>
-                        <td>{new Date(txn.transactionDate).toLocaleDateString()}</td>
+                      <tr 
+                        key={txn.id} 
+                        className={isInProgress(txn.responseCode) ? 'in-progress-row' : ''}
+                        onClick={() => handleTransactionClick(txn)}
+                        style={{ cursor: isInProgress(txn.responseCode) ? 'pointer' : 'default' }}
+                      >
+                        <td>{formatDate(txn.createdAt)}</td>
                         <td>{txn.billerName}</td>
-                        <td>{txn.transactionRefId}</td>
-                        <td>₹{(parseInt(txn.amount) / 100).toFixed(2)}</td>
-                        <td><span className={`status ${txn.status.toLowerCase()}`}>{txn.status}</span></td>
+                        <td>{txn.txnRefId || 'N/A'}</td>
+                        <td>₹{(parseInt(txn.respAmount) / 100).toFixed(2)}</td>
+                        <td><span className={`status ${getStatusClass(txn.responseCode)}`}>{getStatusLabel(txn.responseCode)}</span></td>
                       </tr>
                     ))}
                   </tbody>

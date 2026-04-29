@@ -1,0 +1,211 @@
+.bill-details-container {
+  background: #fff;
+  border-radius: 16px;
+  padding: 32px;
+  position: relative;
+}
+
+.bill-status-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  background: linear-gradient(135deg, #FFE9B3 0%, #F9D976 100%);
+  color: #8B6914;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 1;
+}
+
+.bill-section-title {
+  color: #1E2235;
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 24px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.bill-info-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.bill-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 200px;
+  flex: 1 1 calc(25% - 12px);
+}
+
+.bill-info-item label {
+  color: #8A8FA3;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.bill-info-item span {
+  color: #1E2235;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.bill-info-item.ccf-note span {
+  color: #8A8FA3;
+}
+
+.bill-info-item.bill-amount-highlight {
+  flex: 1 1 100%;
+  align-items: center;
+  text-align: center;
+  background: #f8faff;
+  padding: 16px;
+  border-radius: 12px;
+  border: 2px solid #2F6BFF;
+}
+
+.bill-info-item.bill-amount-highlight span {
+  color: #2F6BFF;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.payment-mode-select {
+  padding: 10px 12px;
+  border: 1px solid #E8ECF2;
+  border-radius: 10px;
+  font-size: 15px;
+  color: #1E2235;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.payment-mode-select:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.payment-mode-select:focus {
+  outline: 2px solid #2F6BFF;
+  outline-offset: 2px;
+}
+
+.warning-banner {
+  background: #FFF6E5;
+  padding: 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  color: #8B6914;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.warning-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.bill-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.btn-ghost {
+  flex: 0 0 auto;
+  padding: 14px 28px;
+  border: 2px solid #E8ECF2;
+  border-radius: 12px;
+  background: transparent;
+  color: #6B7280;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  height: 48px;
+}
+
+.btn-ghost:hover {
+  background: #F9FAFB;
+  border-color: #D1D5DB;
+}
+
+.btn-primary {
+  flex: 1;
+  padding: 14px 28px;
+  border: none;
+  border-radius: 12px;
+  background: #2F6BFF;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  height: 48px;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #1E56E0;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(47, 107, 255, 0.3);
+}
+
+.btn-primary:disabled {
+  background: #D1D5DB;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 1200px) {
+  .bill-info-item {
+    flex: 1 1 calc(33.33% - 12px);
+  }
+}
+
+@media (max-width: 768px) {
+  .bill-info-grid {
+    flex-direction: column;
+  }
+  
+  .bill-info-item {
+    flex: 1 1 100%;
+    min-width: auto;
+  }
+  
+  .bill-details-container {
+    padding: 24px;
+  }
+  
+  .bill-status-badge {
+    position: static;
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+}
+.bill-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  position: relative;
+}
+
+.bill-logo {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+}
+.bill-payment-status {
+  background: linear-gradient(135deg, #FFE9B3 0%, #F9D976 100%);
+  color: #8B6914;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}

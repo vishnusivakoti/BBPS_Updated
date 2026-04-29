@@ -151,3 +151,50 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+.phone-verification {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.phone-verification input {
+  flex: 1;
+}
+
+.btn-otp, .btn-verify {
+  padding: 0.5rem 1rem;
+  background-color: var(--navy-blue);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.btn-otp:hover, .btn-verify:hover {
+  background-color: var(--light-navy);
+}
+
+.btn-otp:disabled, .btn-verify:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.verified-badge {
+  color: #28a745;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.otp-verification {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.otp-verification input {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}

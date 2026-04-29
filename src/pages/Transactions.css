@@ -1,76 +1,10 @@
 .transactions-page {
   min-height: 100vh;
   background-color: var(--light-gray);
-}
-
-.dashboard-nav {
-  background-color: var(--navy-blue);
-  padding: 1rem 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.nav-container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 0 2rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.nav-left h2 {
-  color: var(--white);
-  font-size: 1.5rem;
-  cursor: pointer;
-}
-
-.nav-center {
-  display: flex;
-  gap: 2rem;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--white);
-  cursor: pointer;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  transition: background-color 0.3s;
-}
-
-.nav-item:hover,
-.nav-item.active {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-.nav-b-logo {
-  width: 30px;
-  height: 30px;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-}
-
-.btn-logout {
-  background-color: var(--white);
-  color: var(--navy-blue);
-  padding: 0.6rem 1.5rem;
-  border-radius: 6px;
-  font-weight: 600;
-  transition: all 0.3s;
-}
-
-.btn-logout:hover {
-  background-color: var(--light-gray);
+  padding-left: 240px;
 }
 
 .transactions-content {
-  max-width: 1400px;
-  margin: 0 auto;
   padding: 2rem;
 }
 
@@ -85,6 +19,100 @@
   border-radius: 8px;
   margin-bottom: 2rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.search-form {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.search-select,
+.search-input {
+  padding: 0.8rem;
+  border: 2px solid var(--border-gray);
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.search-select {
+  min-width: 180px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 250px;
+}
+
+.search-select:focus,
+.search-input:focus {
+  outline: none;
+  border-color: var(--navy-blue);
+}
+
+.search-btn,
+.clear-btn {
+  padding: 0.8rem 1.5rem;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: all 0.3s;
+  border: none;
+  cursor: pointer;
+}
+
+.search-btn {
+  background-color: var(--navy-blue);
+  color: var(--white);
+}
+
+.search-btn:hover {
+  background-color: var(--light-navy);
+}
+
+.search-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.clear-btn {
+  background-color: #6c757d;
+  color: var(--white);
+}
+
+.clear-btn:hover {
+  background-color: #5a6268;
+}
+
+.search-error {
+  color: #721c24;
+  background-color: #f8d7da;
+  padding: 0.8rem;
+  border-radius: 6px;
+  margin-top: 1rem;
+}
+
+.search-result {
+  background-color: #e7f3ff;
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  border: 2px solid var(--navy-blue);
+  overflow-x: auto;
+}
+
+.search-result h3 {
+  color: var(--navy-blue);
+  margin-bottom: 1rem;
+}
+
+.search-result .transactions-table-container {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.search-result .transactions-table {
+  min-width: 800px;
 }
 
 .search-filters {
@@ -203,9 +231,23 @@
   color: #155724;
 }
 
+.status.in-progress {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
 .status.failed {
   background-color: #f8d7da;
   color: #721c24;
+}
+
+.in-progress-row {
+  border: 2px solid #ffc107;
+  background-color: #fffbf0;
+}
+
+.in-progress-row:hover {
+  background-color: #fff8e1 !important;
 }
 
 .loading,
@@ -240,4 +282,70 @@
   .transactions-table td {
     padding: 0.5rem;
   }
+}
+.date-filter-section {
+  background-color: var(--white);
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.date-inputs {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.date-input {
+  padding: 0.8rem;
+  border: 2px solid var(--border-gray);
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.date-input:focus {
+  outline: none;
+  border-color: var(--navy-blue);
+}
+
+.filter-btn,
+.clear-filter-btn {
+  padding: 0.8rem 1.5rem;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: all 0.3s;
+  border: none;
+  cursor: pointer;
+}
+
+.filter-btn {
+  background-color: var(--navy-blue);
+  color: var(--white);
+}
+
+.filter-btn:hover {
+  background-color: var(--light-navy);
+}
+
+.clear-filter-btn {
+  background-color: #6c757d;
+  color: var(--white);
+}
+
+.clear-filter-btn:hover {
+  background-color: #5a6268;
+}
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.page-logo {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
 }

@@ -1,50 +1,113 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import Sidebar from './Sidebar';
+import Notification from './Notification';
+import bAssuredLogo from '../assets/Bharat Connect Primary Logo_SVG.svg';
+import './RegisterComplaint.css';
 
 const RegisterComplaint: React.FC = () => {
+
   const [formData, setFormData] = useState({
     complaintType: 'Transaction',
     txnRefId: '',
     complaintDesc: '',
-    complaintDisposition: ''
+    complaintDisposition: '',
+    mobileNumber: ''
   });
+  const [dateRange, setDateRange] = useState({ fromDate: '', toDate: '' });
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
+  const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+
+  const complaintDispositions = [
+    { code: 'D11', name: 'Transaction Successful, Amount Debited but services not received' },
+    { code: 'D12', name: 'Transaction Successful, Amount Debited but Service Disconnected or Service Stopped' },
+    { code: 'D13', name: 'Transaction Successful, Amount Debited but LPSC Late Payment Surcharge Charges add in next bill' },
+    { code: 'D21', name: 'Erroneously paid in wrong account' },
+    { code: 'D22', name: 'Duplicate Payment' },
+    { code: 'D23', name: 'Erroneously paid the wrong amount' },
+    { code: 'D31', name: 'Payment information not received from Biller or Delay in receiving payment information from the Biller' },
+    { code: 'D32', name: 'Bill Paid but Amount not adjusted or still showing due amount' }
+  ];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setMessage('');
+    setNotification(null);
 
     try {
       const token = localStorage.getItem('token');
+      const requestBody = {
+        complaintType: formData.complaintType,
+        txnRefId: formData.txnRefId,
+        complaintDesc: formData.complaintDesc,
+        complaintDisposition: formData.complaintDisposition,
+        customerMobile: formData.mobileNumber,
+        fromDate: dateRange.fromDate,
+        toDate: dateRange.toDate
+      };
+      
       const response = await axios.post(
-        'http://51.21.113.211:8080/api/v1/billavenue/complaint/register',
-        formData,
+        '/api/v1/billavenue/complaints/register',
+        requestBody,
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
       if (response.data.success) {
-        setMessage(`✅ Complaint registered! ID: ${response.data.data.complaintId || 'Pending'}`);
-        setFormData({
-          complaintType: 'Transaction',
-          txnRefId: '',
-          complaintDesc: '',
-          complaintDisposition: ''
-        });
+        if (response.data.data.errorInfo) {
+          setNotification({ 
+            message: response.data.data.errorInfo.error[0].errorMessage, 
+            type: 'error' 
+          });
+        } else if (response.data.data.complaintId) {
+          setNotification({ 
+            message: `Complaint registered successfully! ID: ${response.data.data.complaintId}`, 
+            type: 'success' 
+          });
+          setFormData({
+            complaintType: 'Transaction',
+            txnRefId: '',
+            complaintDesc: '',
+            complaintDisposition: '',
+            mobileNumber: ''
+          });
+        } else {
+          setNotification({ 
+            message: response.data.data.responseReason || 'Complaint registration failed', 
+            type: 'error' 
+          });
+        }
       } else {
-        setMessage(`❌ ${response.data.data.errorInfo?.error[0]?.errorMessage || 'Registration failed'}`);
+        setNotification({ 
+          message: response.data.message || 'Registration failed', 
+          type: 'error' 
+        });
       }
     } catch (error: any) {
-      setMessage(`❌ Error: ${error.response?.data?.message || error.message}`);
+      setNotification({ 
+        message: error.response?.data?.message || error.message || 'Failed to register complaint', 
+        type: 'error' 
+      });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ backgroundColor: 'white', padding: '30px', borderRadius: '10px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' }}>
-      <h2 style={{ marginBottom: '20px', color: '#004c8c' }}>Register Complaint</h2>
+    <div className="register-complaint-page">
+      <Sidebar active="support" />
+      {notification && (
+        <Notification
+          message={notification.message}
+          type={notification.type}
+          onClose={() => setNotification(null)}
+        />
+      )}
+      <div className="register-complaint-content">
+        <div className="page-header">
+          <h1>Register Complaint</h1>
+          <img src={bAssuredLogo} alt="B Assured" className="page-logo" />
+        </div>
+        <div className="complaint-form-container">
       
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: '20px' }}>
@@ -71,7 +134,66 @@ const RegisterComplaint: React.FC = () => {
 
         <div style={{ marginBottom: '20px' }}>
           <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
-            Transaction Reference ID *
+            Mobile Number *
+          </label>
+          <input
+            type="tel"
+            value={formData.mobileNumber}
+            onChange={(e) => setFormData({ ...formData, mobileNumber: e.target.value })}
+            placeholder="Enter mobile number"
+            style={{
+              width: '100%',
+              padding: '12px',
+              border: '1px solid #ddd',
+              borderRadius: '5px',
+              fontSize: '16px'
+            }}
+            required
+          />
+        </div>
+        
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+          <div style={{ flex: 1 }}>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+              From Date *
+            </label>
+            <input
+              type="date"
+              value={dateRange.fromDate}
+              onChange={(e) => setDateRange({ ...dateRange, fromDate: e.target.value })}
+              style={{
+                width: '100%',
+                padding: '12px',
+                border: '1px solid #ddd',
+                borderRadius: '5px',
+                fontSize: '16px'
+              }}
+              required
+            />
+          </div>
+          <div style={{ flex: 1 }}>
+            <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+              To Date *
+            </label>
+            <input
+              type="date"
+              value={dateRange.toDate}
+              onChange={(e) => setDateRange({ ...dateRange, toDate: e.target.value })}
+              style={{
+                width: '100%',
+                padding: '12px',
+                border: '1px solid #ddd',
+                borderRadius: '5px',
+                fontSize: '16px'
+              }}
+              required
+            />
+          </div>
+        </div>
+
+        <div style={{ marginBottom: '20px' }}>
+          <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+            B-Connect Transaction ID *
           </label>
           <input
             type="text"
@@ -127,30 +249,13 @@ const RegisterComplaint: React.FC = () => {
             required
           >
             <option value="">Select disposition</option>
-            <option value="Transaction Successful, Amount Debited but services not received">
-              Amount Debited but Service Not Received
-            </option>
-            <option value="Transaction Failed but Amount Debited">
-              Transaction Failed but Amount Debited
-            </option>
-            <option value="Wrong Amount Debited">Wrong Amount Debited</option>
-            <option value="Duplicate Transaction">Duplicate Transaction</option>
-            <option value="Other">Other</option>
+            {complaintDispositions.map((disposition) => (
+              <option key={disposition.code} value={disposition.name}>
+                {disposition.name}
+              </option>
+            ))}
           </select>
         </div>
-
-        {message && (
-          <div style={{
-            padding: '12px',
-            marginBottom: '20px',
-            backgroundColor: message.startsWith('✅') ? '#d4edda' : '#f8d7da',
-            color: message.startsWith('✅') ? '#155724' : '#721c24',
-            borderRadius: '5px',
-            border: `1px solid ${message.startsWith('✅') ? '#c3e6cb' : '#f5c6cb'}`
-          }}>
-            {message}
-          </div>
-        )}
 
         <button
           type="submit"
@@ -170,6 +275,8 @@ const RegisterComplaint: React.FC = () => {
           {loading ? 'Submitting...' : 'Register Complaint'}
         </button>
       </form>
+        </div>
+      </div>
     </div>
   );
 };

@@ -1,0 +1,72 @@
+.track-complaint-page {
+  min-height: 100vh;
+  background-color: var(--light-gray);
+  padding-left: 240px;
+}
+
+.track-complaint-content {
+  padding: 2rem;
+}
+
+.track-complaint-content h1 {
+  color: var(--navy-blue);
+  margin-bottom: 2rem;
+}
+
+.track-form-container {
+  background-color: white;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  max-width: 800px;
+}
+
+.track-form-container form {
+  margin-bottom: 30px;
+}
+
+.track-form-container form > div {
+  display: flex;
+  gap: 10px;
+}
+
+.track-form-container input {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 16px;
+}
+
+.track-form-container button {
+  padding: 12px 30px;
+  background-color: var(--navy-blue);
+  color: white;
+  border: none;
+  border-radius: 5px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.track-form-container button:hover {
+  background-color: var(--light-navy);
+}
+
+.track-form-container button:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.page-logo {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+}

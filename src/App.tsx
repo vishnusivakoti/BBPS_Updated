@@ -5,6 +5,9 @@ import Dashboard from './pages/Dashboard';
 import PayBills from './pages/PayBills';
 import Transactions from './pages/Transactions';
 import Complaints from './pages/Complaints';
+import RegisterComplaint from './components/RegisterComplaint';
+import TrackComplaint from './components/TrackComplaint';
+import UserProfile from './pages/UserProfile';
 import './index.css';
 
 function App() {
@@ -18,6 +21,9 @@ function App() {
         <Route path="/paybills" element={<PayBills />} />
         <Route path="/transactions" element={<Transactions />} />
         <Route path="/complaints" element={<Complaints />} />
+        <Route path="/register-complaint" element={<RegisterComplaint />} />
+        <Route path="/track-complaint" element={<TrackComplaint />} />
+        <Route path="/profile" element={<UserProfile />} />
       </Routes>
     </Router>
   );

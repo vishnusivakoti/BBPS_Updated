@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authService, saveToken } from '../services/authService';
 import Notification from '../components/Notification';
-import './AuthNewcd.css';
+import './AuthNew.css';
 
 const Auth: React.FC = () => {
   const navigate = useNavigate();
@@ -26,6 +26,9 @@ const Auth: React.FC = () => {
     try {
       const response = await authService.login(loginData);
       saveToken(response.data.token);
+      localStorage.setItem('userId', response.data.userId.toString());
+      localStorage.setItem('userName', response.data.name);
+      localStorage.setItem('userEmail', response.data.email);
       setNotification({ message: 'Login successful!', type: 'success' });
       setTimeout(() => navigate('/dashboard'), 1000);
     } catch (error: any) {
@@ -46,6 +49,9 @@ const Auth: React.FC = () => {
       const { confirmPassword, ...dataToSend } = registerData;
       const response = await authService.register(dataToSend);
       saveToken(response.data.token);
+      localStorage.setItem('userId', response.data.userId.toString());
+      localStorage.setItem('userName', response.data.name);
+      localStorage.setItem('userEmail', response.data.email);
       setNotification({ message: 'Registration successful!', type: 'success' });
       setTimeout(() => navigate('/dashboard'), 1000);
     } catch (error: any) {

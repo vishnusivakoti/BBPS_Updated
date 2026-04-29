@@ -17,6 +17,49 @@ const Register: React.FC = () => {
   });
   const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+  const [mobileOtp, setMobileOtp] = useState('');
+  const [mobileVerified, setMobileVerified] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+
+  const sendMobileOtp = async () => {
+    if (!formData.phoneNumber.trim()) return;
+    
+    try {
+      setLoading(true);
+      const { billService } = await import('../services/billService');
+      const response = await billService.sendOtp(formData.phoneNumber);
+      if (response.success) {
+        setOtpSent(true);
+        setNotification({ message: 'OTP sent successfully', type: 'success' });
+      } else {
+        setNotification({ message: response.message || 'Failed to send OTP', type: 'error' });
+      }
+    } catch (error: any) {
+      setNotification({ message: error.message || 'Failed to send OTP', type: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyMobileOtp = async () => {
+    if (!mobileOtp.trim()) return;
+    
+    try {
+      setLoading(true);
+      const { billService } = await import('../services/billService');
+      const response = await billService.verifyOtp(formData.phoneNumber, mobileOtp);
+      if (response.success) {
+        setMobileVerified(true);
+        setNotification({ message: 'Mobile number verified successfully', type: 'success' });
+      } else {
+        setNotification({ message: response.message || 'Invalid OTP', type: 'error' });
+      }
+    } catch (error: any) {
+      setNotification({ message: error.message || 'Failed to verify OTP', type: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleUserTypeSelect = (type: 'user' | 'retailer' | 'distributor' | 'super-distributor') => {
     if (type !== 'user') {
@@ -120,13 +163,36 @@ const Register: React.FC = () => {
             </div>
             <div className="form-group">
               <label>Phone Number</label>
-              <input
-                type="tel"
-                pattern="[6-9][0-9]{9}"
-                value={formData.phoneNumber}
-                onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                required
-              />
+              <div className="phone-verification">
+                <input
+                  type="tel"
+                  pattern="[6-9][0-9]{9}"
+                  value={formData.phoneNumber}
+                  onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+                  required
+                  disabled={mobileVerified}
+                />
+                {!mobileVerified && formData.phoneNumber.length === 10 && (
+                  <button type="button" onClick={sendMobileOtp} className="btn-otp" disabled={loading}>
+                    {otpSent ? 'Resend OTP' : 'Get OTP'}
+                  </button>
+                )}
+                {mobileVerified && <span className="verified-badge">✓ Verified</span>}
+              </div>
+              {otpSent && !mobileVerified && (
+                <div className="otp-verification">
+                  <input
+                    type="text"
+                    value={mobileOtp}
+                    onChange={(e) => setMobileOtp(e.target.value)}
+                    placeholder="Enter OTP"
+                    maxLength={6}
+                  />
+                  <button type="button" onClick={verifyMobileOtp} className="btn-verify" disabled={loading || !mobileOtp.trim()}>
+                    Verify OTP
+                  </button>
+                </div>
+              )}
             </div>
             <div className="form-group">
               <label>Password</label>
@@ -158,7 +224,7 @@ const Register: React.FC = () => {
                 required
               />
             </div>
-            <button type="submit" className="btn-submit" disabled={loading}>
+            <button type="submit" className="btn-submit" disabled={loading || !mobileVerified}>
               {loading ? 'Registering...' : 'Register'}
             </button>
           </form>

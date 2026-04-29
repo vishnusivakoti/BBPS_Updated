@@ -1,226 +1,175 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { removeToken, getToken } from '../services/authService';
+import { getToken } from '../services/authService';
 import { billService } from '../services/billService';
+import Sidebar from '../components/Sidebar';
 import Notification from '../components/Notification';
 import Modal from '../components/Modal';
 import Loader from '../components/Loader';
-import ConfirmPaymentModal from '../components/ConfirmPaymentModal';
-import PaymentSuccessModal from '../components/PaymentSuccessModal';
-import ReceiptModal from '../components/ReceiptModal';
-import bLogo from '../assets/B mnemonic_PNG.png';
-import logo from '../assets/logo.png';
+import PaymentSuccess from '../components/PaymentSuccess';
+import PaymentInProgress from '../components/PaymentInProgress';
+import PaymentFailed from '../components/PaymentFailed';
+import BillDetails from '../components/BillDetails';
+import { 
+  IconBolt, IconDeviceMobile, IconDeviceMobileMessage, IconSatellite, IconWifi,
+  IconGasStation, IconCreditCard, IconCash, IconShieldCheck, IconBarrierBlock,
+  IconDeviceMobileCharging, IconUserCheck, IconBuilding, IconBuildingCommunity,
+  IconFileDescription, IconGauge, IconTicket, IconReportMoney, IconDroplet,
+  IconDeviceTv, IconSchool, IconHome, IconReload, IconHeartHandshake, IconChargingPile
+} from '@tabler/icons-react';
+import bharatConnectLogo from '../assets/Bharat Connect Primary Logo_SVG.svg';
+import telephoneIcon from '../assets/telephone.png';
+import gasCylinderIcon from '../assets/gas-cylinder.png';
+import bAssuredLogo from '../assets_a1/B Assured Logo_PNG.png';
 import './PayBills.css';
 
-interface Biller {
-  id: string;
-  name: string;
-  inputFields: Array<{ name: string; label: string; type: string; placeholder: string }>;
-}
-
-interface Category {
-  name: string;
-  billers: Biller[];
-}
-
-interface Transaction {
-  id: number;
+interface ApiBiller {
   billerId: string;
   billerName: string;
-  transactionRefId: string;
-  amount: string;
-  status: string;
-  transactionDate: string;
-  consumerNumber: string;
+  billerCategory: string;
+  inputParams: InputParam[];
+}
+
+interface InputParam {
+  paramName: string;
+  dataType: string;
+  isOptional: boolean;
+  minLength: number;
+  maxLength: number;
 }
 
 const PayBills: React.FC = () => {
   const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState<string>('Broadband Postpaid');
-  const [selectedBiller, setSelectedBiller] = useState<Biller | null>(null);
+
+  const [categoryBillers, setCategoryBillers] = useState<{ [key: string]: ApiBiller[] }>({});
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [selectedBillerId, setSelectedBillerId] = useState<string>('');
   const [formData, setFormData] = useState<any>({});
   const [loading, setLoading] = useState(false);
   const [billData, setBillData] = useState<any>(null);
   const [fetchRequest, setFetchRequest] = useState<any>(null);
-  const [showBillModal, setShowBillModal] = useState(false);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [showFailedModal, setShowFailedModal] = useState(false);
   const [paymentResponse, setPaymentResponse] = useState<any>(null);
   const [paymentRequest, setPaymentRequest] = useState<any>(null);
+  const [showInputModal, setShowInputModal] = useState(false);
+  const [selectedBiller, setSelectedBiller] = useState<ApiBiller | null>(null);
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
-  const [categoryTransactions, setCategoryTransactions] = useState<Transaction[]>([]);
+  const [paymentMode, setPaymentMode] = useState<string>('Cash');
+  const [showAddBillerModal, setShowAddBillerModal] = useState(false);
+  const [newBillerId, setNewBillerId] = useState('');
+  const [showInProgressModal, setShowInProgressModal] = useState(false);
+  const [showPaymentConfirmModal, setShowPaymentConfirmModal] = useState(false);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('');
 
-  const handleLogout = () => {
-    removeToken();
-    navigate('/login');
+  const allBBPSCategories = [
+    'Agent Collection', 'Broadband Postpaid', 'Cable TV', 'Clubs and Associations', 'Credit Card', 
+    'DTH', 'eChallan', 'Education Fees', 'Electricity', 'EV Recharge',
+    'Fastag', 'Fleet Card Recharge', 'Gas', 'Housing Society', 'Insurance', 'Landline Postpaid', 
+    'Loan Repayment', 'LPG Gas', 'Mobile Postpaid', 'Mobile Prepaid', 'Municipal Services', 
+    'Municipal Taxes', 'National Pension System', 'NCMC Recharge', 'Prepaid Meter', 
+    'Rental', 'Subscription', 'Water'
+  ];
+
+  const getCategoryIcon = (category: string) => {
+    const lowerCategory = category.toLowerCase();
+    if (lowerCategory.includes('electricity')) return <IconBolt size={50} stroke={1.5} />;
+    if (lowerCategory.includes('mobile prepaid') || lowerCategory.includes('prepaid')) return <IconDeviceMobile size={50} stroke={1.5} />;
+    if (lowerCategory.includes('mobile postpaid') || lowerCategory.includes('postpaid')) return <IconDeviceMobileMessage size={50} stroke={1.5} />;
+    if (lowerCategory.includes('dth')) return <IconSatellite size={50} stroke={1.5} />;
+    if (lowerCategory.includes('broadband')) return <IconWifi size={50} stroke={1.5} />;
+    if (lowerCategory === 'gas') return <img src={gasCylinderIcon} alt="Gas Cylinder" style={{ width: '50px', height: '50px' }} />;
+    if (lowerCategory.includes('lpg')) return <IconGasStation size={50} stroke={1.5} />;
+    if (lowerCategory.includes('credit')) return <IconCreditCard size={50} stroke={1.5} />;
+    if (lowerCategory.includes('loan')) return <IconCash size={50} stroke={1.5} />;
+    if (lowerCategory.includes('insurance')) return <IconShieldCheck size={50} stroke={1.5} />;
+    if (lowerCategory.includes('fastag') || lowerCategory.includes('fast tag')) return <IconBarrierBlock size={50} stroke={1.5} />;
+    if (lowerCategory.includes('ncmc')) return <IconDeviceMobileCharging size={50} stroke={1.5} />;
+    if (lowerCategory.includes('agent')) return <IconUserCheck size={50} stroke={1.5} />;
+    if (lowerCategory.includes('municipal')) return <IconBuilding size={50} stroke={1.5} />;
+    if (lowerCategory.includes('housing')) return <IconBuildingCommunity size={50} stroke={1.5} />;
+    if (lowerCategory.includes('echallan') || lowerCategory.includes('challan')) return <IconFileDescription size={50} stroke={1.5} />;
+    if (lowerCategory.includes('prepaid meter') || lowerCategory.includes('meter')) return <IconGauge size={50} stroke={1.5} />;
+    if (lowerCategory.includes('fleet')) return <IconTicket size={50} stroke={1.5} />;
+    if (lowerCategory.includes('pension')) return <IconReportMoney size={50} stroke={1.5} />;
+    if (lowerCategory.includes('water')) return <IconDroplet size={50} stroke={1.5} />;
+    if (lowerCategory.includes('cable')) return <IconDeviceTv size={50} stroke={1.5} />;
+    if (lowerCategory.includes('education')) return <IconSchool size={50} stroke={1.5} />;
+    if (lowerCategory.includes('rental')) return <IconHome size={50} stroke={1.5} />;
+    if (lowerCategory.includes('subscription')) return <IconReload size={50} stroke={1.5} />;
+    if (lowerCategory.includes('donation')) return <IconHeartHandshake size={50} stroke={1.5} />;
+    if (lowerCategory.includes('ev recharge') || lowerCategory.includes('ev')) return <IconChargingPile size={50} stroke={1.5} />;
+    if (lowerCategory.includes('landline Postpaid')) return <img src={telephoneIcon} alt="Landline" style={{ width: '50px', height: '50px' }} />;
+    return <IconBolt size={50} stroke={1.5} />;
   };
 
-  const fetchCategoryTransactions = async (category: string) => {
+  useEffect(() => {
+    fetchAllBillers();
+  }, []);
+
+  const fetchAllBillers = async () => {
+    setLoading(true);
     try {
       const token = getToken();
-      if (!token) return;
-      const response = await billService.getCategoryTransactions(category, token);
-      if (response.data && response.data.data) {
-        setCategoryTransactions(response.data.data.slice(0, 3));
+      if (!token) {
+        navigate('/login');
+        return;
       }
-    } catch (error) {
-      console.error('Failed to fetch category transactions', error);
+      const response = await billService.getAllBillers(token);
+      if (response.success && response.data) {
+        const grouped: { [key: string]: ApiBiller[] } = {};
+        response.data.forEach((biller: ApiBiller) => {
+          if (!grouped[biller.billerCategory]) {
+            grouped[biller.billerCategory] = [];
+          }
+          grouped[biller.billerCategory].push(biller);
+        });
+        setCategoryBillers(grouped);
+      }
+    } catch (error: any) {
+      setNotification({ message: error.message || 'Failed to fetch billers', type: 'error' });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const categories: Category[] = [
-    { 
-      name: 'Broadband Postpaid', 
-      billers: [{ 
-        id: 'DUMMY0000DIG08', 
-        name: 'Test Broadband',
-        inputFields: [
-          { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9898990084' },
-          { name: 'customerId', label: 'Customer ID', type: 'text', placeholder: 'h696077' }
-        ]
-      }] 
-    },
-    { 
-      name: 'Electricity', 
-      billers: [
-        { 
-          id: 'DELECTRICITY01', 
-          name: 'Test Electricity',
-          inputFields: [
-            { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9898990084' },
-            { name: 'customerId', label: 'Consumer Number', type: 'text', placeholder: 'Enter number' }
-          ]
-        }
-      ] 
-    },
-    { 
-      name: 'Fastag', 
-      billers: [
-        { 
-          id: 'DUMMYFASTAG001', 
-          name: 'Test Fastag',
-          inputFields: [
-            { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9898990084' },
-            { name: 'vehicleNumber', label: 'Vehicle Number', type: 'text', placeholder: 'MH15AT6555' }
-          ]
-        },
-        { 
-          id: 'OU12BB500NATDH', 
-          name: 'Fastag Alt',
-          inputFields: [
-            { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9892506507' },
-            { name: 'vehicleRegNumber', label: 'Vehicle Registration Number', type: 'text', placeholder: 'Ts21tr5456' }
-          ]
-        }
-      ] 
-    },
-    { 
-      name: 'Insurance', 
-      billers: [{ 
-        id: 'DUMGI0000NAT01', 
-        name: 'Test Insurance',
-        inputFields: [
-          { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9892506507' },
-          { name: 'policyNumber', label: 'Policy Number', type: 'text', placeholder: '52157852' }
-        ]
-      }] 
-    },
-    { 
-      name: 'Loan Repayment', 
-      billers: [{ 
-        id: 'DLOANREP000001', 
-        name: 'Test Loan',
-        inputFields: [
-          { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9892506507' },
-          { name: 'accNum', label: 'Account Number', type: 'text', placeholder: '30088743370013' }
-        ]
-      }] 
-    },
-    { 
-      name: 'LPG Gas', 
-      billers: [{ 
-        id: 'BAPL00000GAS01', 
-        name: 'Bharat Gas',
-        inputFields: [
-          { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9892506507' },
-          { name: 'consumerNumber', label: 'Consumer Number', type: 'text', placeholder: '90881000' },
-          { name: 'distributorId', label: 'Distributor ID', type: 'text', placeholder: '13645300' }
-        ]
-      }] 
-    },
-    { 
-      name: 'Mobile Postpaid', 
-      billers: [{ 
-        id: 'DUMMY0000DIG06', 
-        name: 'Test Mobile Postpaid',
-        inputFields: [
-          { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9898990084' },
-          { name: 'mobileNumber', label: 'Account Mobile Number', type: 'tel', placeholder: '9876543211' }
-        ]
-      }] 
-    },
-    { 
-      name: 'DTH', 
-      billers: [{ 
-        id: 'DUMMY0000DIG05', 
-        name: 'Test DTH',
-        inputFields: [
-          { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9898990084' },
-          { name: 'customerId', label: 'Customer ID', type: 'text', placeholder: 'Enter ID' }
-        ]
-      }] 
-    },
-    { name: 'Agent Collection', billers: [] },
-    { name: 'Cable TV', billers: [] },
-    { name: 'Clubs and Associations', billers: [] },
-    { name: 'Credit Card', billers: [] },
-    { name: 'Donation', billers: [] },
-    { name: 'eChallan', billers: [] },
-    { name: 'Education Fees', billers: [] },
-    { name: 'EV Recharge', billers: [] },
-    { name: 'Fleet Card Recharge', billers: [] },
-    { name: 'Gas', billers: [] },
-    { name: 'Housing Society', billers: [] },
-    { name: 'Landline Postpaid', billers: [] },
-    { name: 'Municipal Services', billers: [] },
-    { name: 'Municipal Taxes', billers: [] },
-    { name: 'National Pension System', billers: [] },
-    { name: 'NCMC Recharge', billers: [] },
-    { name: 'Recurring Deposit', billers: [] },
-    { name: 'Rental', billers: [] },
-    { name: 'Subscription', billers: [] },
-    { name: 'Water', billers: [] },
-    { 
-      name: 'Mobile Prepaid', 
-      billers: [{ 
-        id: 'OTME00005XXZ43', 
-        name: 'Test Mobile Prepaid',
-        inputFields: [
-          { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9892506507' },
-          { name: 'a', label: 'a', type: 'text', placeholder: '10' },
-          { name: 'ab', label: 'a b', type: 'text', placeholder: '20' },
-          { name: 'abc', label: 'a b c', type: 'text', placeholder: '30' },
-          { name: 'abcd', label: 'a b c d', type: 'text', placeholder: '40' },
-          { name: 'abcde', label: 'a b c d e', type: 'text', placeholder: '50' }
-        ]
-      }] 
-    },
-    { 
-      name: 'Prepaid Meter', 
-      billers: [{ 
-        id: 'PREP00000NAT8K', 
-        name: 'Test Prepaid Meter',
-        inputFields: [
-          { name: 'customerMobile', label: 'Mobile Number', type: 'tel', placeholder: '9898990084' },
-          { name: 'customerId', label: 'Meter Number', type: 'text', placeholder: 'Enter meter' }
-        ]
-      }] 
-    },
-  ];
+  const handleCategoryChange = (category: string) => {
+    setSelectedCategory(category);
+    setSelectedBillerId('');
+    setFormData({});
+    setBillData(null);
+  };
+
+  const handleBillerClick = (biller: ApiBiller) => {
+    setSelectedBillerId(biller.billerId);
+    setSelectedBiller(biller);
+    
+    // Pre-fill from localStorage
+    const userEmail = localStorage.getItem('userEmail') || '';
+    const userPhone = localStorage.getItem('userPhone') || '';
+    
+    setFormData({
+      customerMobile: userPhone,
+      customerEmail: userEmail,
+      customerAdhaar: '',
+      customerPan: ''
+    });
+    setBillData(null);
+    setShowInputModal(true);
+  };
 
   const handleFetchBill = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check if prepaid category
+    const prepaidCategories = ['Mobile Prepaid', 'DTH'];
+    const isPrepaid = prepaidCategories.includes(selectedBiller?.billerCategory || '');
+    
+    if (isPrepaid) {
+      handlePrepaidPayment();
+      return;
+    }
+    
     setLoading(true);
     setBillData(null);
 
@@ -233,50 +182,15 @@ const PayBills: React.FC = () => {
 
       const inputParams: any[] = [];
       
-      if (selectedBiller!.id === 'DUMMYFASTAG001') {
+      selectedBiller?.inputParams.forEach(param => {
+        if (selectedBillerId === 'BAPL00000GAS01' && param.paramName.toLowerCase().includes('consumer')) {
+          return;
+        }
         inputParams.push({
-          paramName: 'Vehicle Number',
-          paramValue: formData.vehicleNumber || '',
+          paramName: param.paramName,
+          paramValue: formData[param.paramName] || '',
         });
-      } else if (selectedBiller!.id === 'OU12BB500NATDH') {
-        inputParams.push({
-          paramName: 'Vehicle Registration Number',
-          paramValue: formData.vehicleRegNumber || '',
-        });
-      } else if (selectedBiller!.id === 'DUMGI0000NAT01') {
-        inputParams.push({
-          paramName: 'Policy Number',
-          paramValue: formData.policyNumber || '',
-        });
-      } else if (selectedBiller!.id === 'DLOANREP000001') {
-        inputParams.push({
-          paramName: 'AccNum',
-          paramValue: formData.accNum || '',
-        });
-      } else if (selectedBiller!.id === 'DUMMY0000DIG06') {
-        inputParams.push({
-          paramName: 'Mobile Number',
-          paramValue: formData.mobileNumber || '',
-        });
-      } else if (selectedBiller!.id === 'OTME00005XXZ43') {
-        inputParams.push(
-          { paramName: 'a', paramValue: formData.a || '10' },
-          { paramName: 'a b', paramValue: formData.ab || '20' },
-          { paramName: 'a b c', paramValue: formData.abc || '30' },
-          { paramName: 'a b c d', paramValue: formData.abcd || '40' },
-          { paramName: 'a b c d e', paramValue: formData.abcde || '50' }
-        );
-      } else if (selectedBiller!.id === 'BAPL00000GAS01') {
-        inputParams.push(
-          { paramName: 'Consumer Number', paramValue: formData.consumerNumber || '' },
-          { paramName: 'Distributor ID', paramValue: formData.distributorId || '' }
-        );
-      } else {
-        inputParams.push({
-          paramName: 'CustomerId',
-          paramValue: formData.customerId || '',
-        });
-      }
+      });
 
       const request = {
         agentId: 'CC01CC01513515340681',
@@ -287,11 +201,11 @@ const PayBills: React.FC = () => {
         },
         customerInfo: {
           customerMobile: formData.customerMobile || '',
-          customerEmail: 'kishor.anand@avenues.info',
-          customerAdhaar: '548550008000',
-          customerPan: 'AAAPZ1234C',
+          customerEmail: formData.customerEmail || '',
+          customerAdhaar: formData.customerAdhaar || '',
+          customerPan: formData.customerPan || '',
         },
-        billerId: selectedBiller!.id,
+        billerId: selectedBillerId,
         inputParams: {
           input: inputParams,
         },
@@ -307,7 +221,7 @@ const PayBills: React.FC = () => {
       } else {
         setBillData(response.data);
         setFetchRequest(request);
-        setShowBillModal(true);
+        setShowInputModal(false);
       }
     } catch (error: any) {
       setNotification({ message: error.message || 'Failed to fetch bill', type: 'error' });
@@ -316,13 +230,62 @@ const PayBills: React.FC = () => {
     }
   };
 
-  const handlePayNow = async () => {
-    setShowBillModal(false);
-    setShowConfirmModal(true);
+  const handlePrepaidPayment = async () => {
+    setLoading(true);
+    try {
+      const token = getToken();
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const prepaidRequest: any = {
+        billerId: selectedBillerId,
+        customerMobile: formData.customerMobile,
+        amount: formData.amount * 100,
+      };
+
+      selectedBiller?.inputParams.forEach(param => {
+        const value = formData[param.paramName];
+        if (value) {
+          const paramLower = param.paramName.toLowerCase();
+          if (paramLower.includes('mobile') || paramLower.includes('number')) {
+            prepaidRequest.mobileNumber = value;
+          } else if (paramLower.includes('location') || paramLower.includes('circle')) {
+            prepaidRequest.location = value;
+          } else if (paramLower.includes('amount')) {
+            prepaidRequest.amount = value * 100;
+          }
+        }
+      });
+
+      const response = await billService.generatePrepaidPaymentRequest(prepaidRequest, token);
+      
+      if (response.success && response.data) {
+        setPaymentRequest(response.data);
+        setShowInputModal(false);
+        
+        const paymentRes = await billService.makePayment(response.data, token);
+        setPaymentResponse(paymentRes.data);
+        
+        if (paymentRes.data.responseCode === '000') {
+          setShowSuccessModal(true);
+        } else if (paymentRes.data.responseCode === '111' || paymentRes.data.responseCode === '888' || paymentRes.data.responseCode === '900') {
+          setShowInProgressModal(true);
+        } else {
+          setShowFailedModal(true);
+        }
+      } else {
+        setNotification({ message: 'Failed to generate payment request', type: 'error' });
+      }
+    } catch (error: any) {
+      setNotification({ message: error.message || 'Payment failed', type: 'error' });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleConfirmPayment = async () => {
-    setShowConfirmModal(false);
+  const handlePayNow = async () => {
     setLoading(true);
     
     try {
@@ -333,17 +296,23 @@ const PayBills: React.FC = () => {
       }
 
       // Generate payment request
-      const paymentReqResponse = await billService.generatePaymentRequest(fetchRequest, billData, 'Cash', token);
-      setPaymentRequest(paymentReqResponse.data);
+      const paymentReqResponse = await billService.generatePaymentRequest(fetchRequest, billData, paymentMode, token);
+      const generatedPaymentRequest = paymentReqResponse.data; // Extract from data field
+      setPaymentRequest(generatedPaymentRequest);
+      
+      console.log('=== Payment Request Body ===');
+      console.log(JSON.stringify(generatedPaymentRequest, null, 2));
       
       // Make payment
-      const paymentRes = await billService.makePayment(paymentReqResponse.data, token);
+      const paymentRes = await billService.makePayment(generatedPaymentRequest, token);
       setPaymentResponse(paymentRes.data);
       
       if (paymentRes.data.responseCode === '000') {
         setShowSuccessModal(true);
+      } else if (paymentRes.data.responseCode === '111' || paymentRes.data.responseCode === '888') {
+        setShowInProgressModal(true);
       } else {
-        setNotification({ message: paymentRes.data.responseReason || 'Payment failed', type: 'error' });
+        setShowFailedModal(true);
       }
     } catch (error: any) {
       setNotification({ message: error.message || 'Payment failed', type: 'error' });
@@ -352,8 +321,199 @@ const PayBills: React.FC = () => {
     }
   };
 
+  const handleDownloadReceipt = () => {
+    if (!paymentResponse || !paymentRequest) return;
+    
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 40px; }
+          .header { display: flex; justify-content: space-between; margin-bottom: 30px; align-items: flex-start; }
+          .company-details { font-size: 12px; line-height: 1.6; }
+          .logo { width: 120px; height: auto; }
+          .title { text-align: center; font-size: 24px; font-weight: bold; margin: 30px 0; }
+          .receipt-details { display: flex; justify-content: space-between; margin-bottom: 30px; }
+          .customer-info { margin-bottom: 30px; font-size: 14px; line-height: 1.8; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+          th { background: #d3d3d3; padding: 12px; text-align: left; border: 1px solid #999; color: #333; }
+          td { padding: 12px; border: 1px solid #999; }
+          .footer { text-align: center; margin-top: 50px; font-size: 12px; color: #666; }
+          @media print { body { padding: 20px; } }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="company-details">
+            <strong>ASSETRIVER FINANCIAL SERVICES PRIVATE LIMITED</strong><br/>
+            H.no: 1-3-321/5<br/>
+            Near Mahatma Jyotiba Phule Residential School<br/>
+            RTC Colony, Bodhan<br/>
+            TELANGANA 503185<br/>
+            Mobile: 8897198824<br/>
+            Phone: 07568319754<br/>
+            Email: assetriver9@gmail.com
+          </div>
+          <img src="${bAssuredLogo}" class="logo" alt="Logo" />
+        </div>
+        <div class="title">Payment Receipt</div>
+        <div class="receipt-details">
+          <div>
+            <strong>Date:</strong> ${paymentResponse.txnDate || new Date().toLocaleDateString('en-IN')}<br/>
+            <strong>Receipt No:</strong> #${paymentResponse.requestId}
+          </div>
+          <div>
+            <strong>Payment Mode:</strong> Cash<br/>
+            <strong>Payment Status:</strong> <span style="color: green;">Paid</span>
+          </div>
+        </div>
+        <div class="customer-info">
+          <strong>Customer Name:</strong> ${paymentRequest.billerResponse?.customerName || 'N/A'}<br/>
+          <strong>Mobile No:</strong> ${paymentRequest.customerInfo?.customerMobile}<br/>
+          <strong>Biller ID:</strong> ${selectedBiller?.billerId || 'N/A'}<br/>
+          <strong>Biller Name:</strong> ${selectedBiller?.billerName || 'N/A'}<br/>
+          <strong>Bill Number:</strong> ${paymentRequest.billerResponse?.billNumber || 'N/A'}<br/>
+          <strong>Bill Period:</strong> ${paymentRequest.billerResponse?.billPeriod || 'N/A'}<br/>
+          <strong>Due Date:</strong> ${paymentRequest.billerResponse?.dueDate || 'N/A'}
+        </div>
+        <table>
+          <tr>
+            <th>Description</th>
+            <th>Amount</th>
+          </tr>
+          <tr>
+            <td>Bill Amount</td>
+            <td>₹${(parseInt(paymentResponse.respAmount) / 100).toFixed(2)}</td>
+          </tr>
+          <tr>
+            <td>Customer Convenience Fees</td>
+            <td>₹0.00</td>
+          </tr>
+          <tr>
+            <td><strong>Total Amount</strong></td>
+            <td><strong>₹${(parseInt(paymentResponse.respAmount) / 100).toFixed(2)}</strong></td>
+          </tr>
+        </table>
+        <table>
+          <tr>
+            <th>Transaction Details</th>
+            <th>Value</th>
+          </tr>
+          <tr>
+            <td>B-Connect Transaction ID</td>
+            <td>${paymentResponse.txnRefId || 'N/A'}</td>
+          </tr>
+          <tr>
+            <td>Transaction Date & Time</td>
+            <td>${paymentResponse.txnDate || new Date().toLocaleDateString('en-IN') + ' ' + new Date().toLocaleTimeString('en-IN')}</td>
+          </tr>
+          <tr>
+            <td>Initiating Channel</td>
+            <td>AGT</td>
+          </tr>
+          <tr>
+            <td>Payment Mode</td>
+            <td>Cash</td>
+          </tr>
+          <tr>
+            <td>Transaction Status</td>
+            <td><span style="color: green;">Success</span></td>
+          </tr>
+          <tr>
+            <td>Approval Number</td>
+            <td>${paymentResponse.approvalRefNumber || 'N/A'}</td>
+          </tr>
+        </table>
+        <div class="footer">
+          <p>Thank you for your payment!</p>
+        </div>
+      </body>
+      </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.onload = () => {
+      printWindow.print();
+    };
+  };
+
+  const handleCheckStatus = async () => {
+    setLoading(true);
+    try {
+      const token = getToken();
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+      const response = await billService.checkTransactionStatus(paymentResponse.txnRefId, token);
+      if (response.success && response.data) {
+        setPaymentResponse(response.data);
+        if (response.data.responseCode === '000') {
+          setShowInProgressModal(false);
+          setShowSuccessModal(true);
+        } else if (response.data.responseCode !== '111' && response.data.responseCode !== '888') {
+          setShowInProgressModal(false);
+          setShowFailedModal(true);
+        } else {
+          setNotification({ message: 'Payment still in progress', type: 'info' });
+        }
+      }
+    } catch (error: any) {
+      setNotification({ message: error.message || 'Failed to check status', type: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMakeAnotherPayment = () => {
+    setShowInProgressModal(false);
+    setShowFailedModal(false);
+    setPaymentResponse(null);
+    setPaymentRequest(null);
+    setBillData(null);
+    setFetchRequest(null);
+    setFormData({});
+    setSelectedBillerId('');
+    setSelectedBiller(null);
+  };
+
+  const handleRetryPayment = () => {
+    setShowFailedModal(false);
+    setShowPaymentConfirmModal(true);
+  };
+
+  const handleAddBiller = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const token = getToken();
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+      const response = await billService.addBiller(newBillerId, token);
+      if (response.success) {
+        setNotification({ message: 'Biller added successfully!', type: 'success' });
+        setShowAddBillerModal(false);
+        setNewBillerId('');
+        await fetchAllBillers();
+      } else {
+        setNotification({ message: response.data?.errorInfo?.error[0]?.errorMessage || 'Failed to add biller', type: 'error' });
+      }
+    } catch (error: any) {
+      setNotification({ message: error.message || 'Failed to add biller', type: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="paybills">
+      <Sidebar active="paybills" />
       {loading && <Loader />}
       {notification && (
         <Notification
@@ -363,219 +523,270 @@ const PayBills: React.FC = () => {
         />
       )}
 
-      <nav className="dashboard-nav">
-        <div className="nav-container">
-          <div className="nav-left">
-            <img src={logo} alt="IND1APE" style={{ width: '35px', height: '35px', marginRight: '8px' }} />
-            <h2 onClick={() => navigate('/dashboard')} style={{ cursor: 'pointer' }}>IND1APE</h2>
-          </div>
-          <div className="nav-center">
-            <div className="nav-item active">
-              <img src={bLogo} alt="Pay Bills" className="nav-b-logo" />
-              <span>Pay Bills</span>
-            </div>
-            <div className="nav-item" onClick={() => navigate('/transactions')}>
-              <span>Transactions</span>
-            </div>
-          </div>
-          <div className="nav-right">
-            <button className="btn-logout" onClick={handleLogout}>Logout</button>
-          </div>
+      <div className="paybills-content">
+        <div className="paybills-header">
+          <h1>Pay By Category</h1>
+          <img src={bharatConnectLogo} alt="Bharat Connect" className="bharat-connect-header-logo" />
         </div>
-      </nav>
-
-      <div className="paybills-container">
-        <aside className="sidebar">
-          <div className="sidebar-header">
-            <img src={bLogo} alt="BBPS" className="sidebar-logo" />
-            <h3>BBPS Categories</h3>
-          </div>
-          <ul className="category-list">
-            {categories.map((category, index) => (
-              <li
+        
+        {!selectedCategory && (
+          <div className="category-grid">
+            {allBBPSCategories.map((category, index) => (
+              <div
                 key={index}
-                className={`category-item ${selectedCategory === category.name ? 'active' : ''} ${category.billers.length === 0 ? 'disabled' : ''}`}
-                onClick={() => {
-                  if (category.billers.length > 0) {
-                    setSelectedCategory(category.name);
-                    setSelectedBiller(null);
-                    setFormData({});
-                    setBillData(null);
-                    setPaymentResponse(null);
-                    setCategoryTransactions([]);
-                  }
-                }}
+                className="category-card"
+                onClick={() => handleCategoryChange(category)}
               >
-                {category.name}
-                {category.billers.length > 0 && <span className="badge">{category.billers.length}</span>}
-              </li>
+                <div className="category-card-icon">{getCategoryIcon(category)}</div>
+                <h4>{category}</h4>
+              </div>
             ))}
-          </ul>
-        </aside>
-
-        <main className="content">
-          <h2>{selectedCategory}</h2>
-          
-          <div className="billers-list">
-            {categories
-              .find(cat => cat.name === selectedCategory)
-              ?.billers.map((biller, index) => (
-                <div
-                  key={index}
-                  className={`biller-item ${selectedBiller?.id === biller.id ? 'selected' : ''}`}
-                  onClick={() => {
-                    setSelectedBiller(biller);
-                    setFormData({});
-                    setBillData(null);
-                    setPaymentResponse(null);
-                    fetchCategoryTransactions(selectedCategory);
-                  }}
-                >
-                  <h4>{biller.name}</h4>
-                  <p>{biller.id}</p>
-                </div>
-              ))}
           </div>
+        )}
+        
+        {selectedCategory && (
+          <div className="billers-section">
+            <div className="section-header">
+              <h2>{selectedCategory}</h2>
+              <div>
+                <button className="btn-add-biller" onClick={() => setShowAddBillerModal(true)}>+ Add Biller</button>
+                <button className="btn-back-category" onClick={() => setSelectedCategory('')}>← Back to Categories</button>
+              </div>
+            </div>
+            <div className="tabs-container">
+              <div className="tabs-header">
+                <button 
+                  className={`tab-button ${!billData ? 'active' : ''}`}
+                  onClick={() => setBillData(null)}
+                >
+                  Select Biller
+                </button>
+                {billData && (
+                  <button className="tab-button active">
+                    Bill Details
+                  </button>
+                )}
+              </div>
+              
+              <div className="tab-content">
+                {!billData ? (
+                  categoryBillers[selectedCategory]?.length > 0 ? (
+                    <div className="billers-grid">
+                      {categoryBillers[selectedCategory]?.map((biller) => (
+                        <div
+                          key={biller.billerId}
+                          className="biller-card"
+                          onClick={() => handleBillerClick(biller)}
+                        >
+                          <div className="biller-icon">{getCategoryIcon(selectedCategory)}</div>
+                          <h4>{biller.billerName}</h4>
+                          <p className="biller-id">{biller.billerId}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="no-billers">
+                      <p>No billers available for this category</p>
+                    </div>
+                  )
+                ) : (
+                  <BillDetails
+                    billData={billData}
+                    fetchRequest={fetchRequest}
+                    selectedBiller={selectedBiller}
+                    paymentMode={paymentMode}
+                    onPaymentModeChange={setPaymentMode}
+                    onBackToEdit={() => {
+                      setBillData(null);
+                      setShowInputModal(true);
+                    }}
+                    onPayBill={() => {
+                      setShowPaymentConfirmModal(true);
+                    }}
+                    loading={loading}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
-          {selectedBiller && (
-            <div className="bill-form">
-              <h3>Fetch Bill - {selectedBiller.name}</h3>
+          <Modal isOpen={showInputModal} onClose={() => {
+            setShowInputModal(false);
+            setSelectedBillerId('');
+            setSelectedBiller(null);
+          }}>
+            <div className="bill-modal">
+              <h3>Enter Cutomer Details </h3>
               <form onSubmit={handleFetchBill}>
-                {selectedBiller.inputFields.map((field, index) => (
+                <div className="form-group">
+                  <label>Mobile Number *</label>
+                  <input
+                    type="tel"
+                    placeholder="Enter mobile number"
+                    value={formData.customerMobile || ''}
+                    onChange={(e) => setFormData({ ...formData, customerMobile: e.target.value })}
+                    pattern="[0-9]{10}"
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Email *</label>
+                  <input
+                    type="email"
+                    placeholder="Enter email"
+                    value={formData.customerEmail || ''}
+                    onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Aadhaar Number *</label>
+                  <input
+                    type="text"
+                    placeholder="Enter 12-digit Aadhaar"
+                    value={formData.customerAdhaar || ''}
+                    onChange={(e) => setFormData({ ...formData, customerAdhaar: e.target.value })}
+                    pattern="[0-9]{12}"
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>PAN Number *</label>
+                  <input
+                    type="text"
+                    placeholder="Enter PAN (e.g., AAAPZ1234C)"
+                    value={formData.customerPan || ''}
+                    onChange={(e) => setFormData({ ...formData, customerPan: e.target.value.toUpperCase() })}
+                    pattern="[A-Z]{5}[0-9]{4}[A-Z]{1}"
+                    required
+                  />
+                </div>
+                {selectedBiller?.inputParams.map((param, index) => (
                   <div key={index} className="form-group">
-                    <label>{field.label}</label>
+                    <label>
+                      {param.paramName} {!param.isOptional && '*'}
+                    </label>
                     <input
-                      type={field.type}
-                      placeholder={field.placeholder}
-                      value={formData[field.name] || (selectedBiller.id === 'OTME00005XXZ43' && index > 0 ? field.placeholder : '')}
-                      onChange={(e) => setFormData({ ...formData, [field.name]: e.target.value })}
-                      readOnly={selectedBiller.id === 'OTME00005XXZ43' && index > 0}
-                      required={selectedBiller.id === 'OTME00005XXZ43' ? index === 0 : true}
+                      type={param.dataType === 'NUMERIC' ? 'tel' : 'text'}
+                      placeholder={`Enter ${param.paramName.toLowerCase()}`}
+                      value={formData[param.paramName] || ''}
+                      onChange={(e) => setFormData({ ...formData, [param.paramName]: e.target.value })}
+                      required={!param.isOptional}
+                      minLength={param.minLength}
+                      maxLength={param.maxLength}
                     />
                   </div>
                 ))}
+                {['Mobile Prepaid', 'DTH'].includes(selectedBiller?.billerCategory || '') && (
+                  <div className="form-group">
+                    <label>Amount *</label>
+                    <input
+                      type="number"
+                      placeholder="Enter amount"
+                      value={formData.amount || ''}
+                      onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                      required
+                      min="1"
+                    />
+                  </div>
+                )}
                 <button type="submit" className="btn-fetch" disabled={loading}>
-                  {loading ? 'Fetching...' : 'Fetch Bill'}
+                  {loading ? (['Mobile Prepaid', 'DTH'].includes(selectedBiller?.billerCategory || '') ? 'Processing...' : 'Fetching...') : (['Mobile Prepaid', 'DTH'].includes(selectedBiller?.billerCategory || '') ? 'Pay Now' : 'Fetch Bill')}
                 </button>
               </form>
+            </div>
+          </Modal>
 
-              <ConfirmPaymentModal
-                isOpen={showConfirmModal}
-                onConfirm={handleConfirmPayment}
-                onCancel={() => setShowConfirmModal(false)}
-                amount={billData ? (parseInt(billData.billerResponse?.billAmount || '0') / 100).toFixed(2) : '0.00'}
-                billerName={selectedBiller?.name || ''}
-              />
 
-              <PaymentSuccessModal
-                isOpen={showSuccessModal}
-                transactionId={paymentResponse?.txnRefId || ''}
-                amount={paymentRequest ? (parseInt(paymentRequest.amountInfo.amount) / 100).toFixed(2) : '0.00'}
-                onViewReceipt={() => {
-                  setShowSuccessModal(false);
-                  setShowReceiptModal(true);
-                }}
-                onClose={() => {
-                  setShowSuccessModal(false);
-                  setBillData(null);
-                  setPaymentResponse(null);
-                  setPaymentRequest(null);
-                  fetchCategoryTransactions(selectedCategory);
-                }}
-              />
-
-              <ReceiptModal
-                isOpen={showReceiptModal}
-                onClose={() => setShowReceiptModal(false)}
-                receiptData={{
-                  bbpsTransactionId: paymentResponse?.txnRefId || '',
-                  billerId: selectedBiller?.id || '',
-                  billerName: selectedBiller?.name || '',
-                  customerName: billData?.billerResponse?.customerName || '',
-                  customerNumber: fetchRequest?.inputParams?.input[0]?.paramValue || '',
-                  billDate: billData?.billerResponse?.billDate || '',
-                  billPeriod: billData?.billerResponse?.billPeriod || '',
-                  billNumber: billData?.billerResponse?.billNumber || '',
-                  dueDate: billData?.billerResponse?.dueDate || '',
-                  billAmount: billData ? (parseInt(billData.billerResponse?.billAmount || '0') / 100).toFixed(2) : '0.00',
-                  custConvFee: paymentRequest?.amountInfo?.custConvFee ? (parseInt(paymentRequest.amountInfo.custConvFee) / 100).toFixed(2) : '0.00',
-                  totalAmount: paymentRequest ? (parseInt(paymentRequest.amountInfo.amount) / 100).toFixed(2) : '0.00',
-                  transactionDateTime: new Date().toLocaleString(),
-                  initiatingChannel: paymentRequest?.agentDeviceInfo?.initChannel || 'AGT',
-                  paymentMode: paymentRequest?.paymentMethod?.paymentMode || 'Cash',
-                  transactionStatus: paymentResponse?.responseReason || '',
-                  approvalNumber: paymentResponse?.approvalRefNumber || 'N/A'
-                }}
-              />
-
-              <Modal isOpen={showBillModal} onClose={() => setShowBillModal(false)}>
-                <div className="bill-modal">
-                  <h3>Bill Details</h3>
-                  {billData && billData.billerResponse && (
-                    <>
-                      <div className="bill-detail-row">
-                        <span>Customer Name:</span>
-                        <strong>{billData.billerResponse.customerName}</strong>
-                      </div>
-                      <div className="bill-detail-row">
-                        <span>Bill Number:</span>
-                        <strong>{billData.billerResponse.billNumber}</strong>
-                      </div>
-                      <div className="bill-detail-row">
-                        <span>Bill Date:</span>
-                        <strong>{billData.billerResponse.billDate}</strong>
-                      </div>
-                      <div className="bill-detail-row">
-                        <span>Due Date:</span>
-                        <strong>{billData.billerResponse.dueDate}</strong>
-                      </div>
-                      <div className="bill-detail-row">
-                        <span>Bill Period:</span>
-                        <strong>{billData.billerResponse.billPeriod}</strong>
-                      </div>
-                      <div className="bill-detail-row total">
-                        <span>Total Amount:</span>
-                        <strong>₹{(parseInt(billData.billerResponse.billAmount) / 100).toFixed(2)}</strong>
-                      </div>
-                      <button className="btn-pay-modal" onClick={handlePayNow} disabled={loading}>
-                        {loading ? 'Processing Payment...' : 'Pay Now'}
-                      </button>
-                    </>
-                  )}
+              <Modal isOpen={showPaymentConfirmModal} onClose={() => setShowPaymentConfirmModal(false)}>
+                <div className="payment-confirm-modal">
+                  <button className="modal-close" onClick={() => setShowPaymentConfirmModal(false)}>×</button>
+                  <h3 className="confirm-title">Payable Amount</h3>
+                  <div className="confirm-amount">₹{billData ? (parseInt(billData.billerResponse.billAmount) / 100).toLocaleString('en-IN') : '0'}</div>
+                  <p className="confirm-note">You're about to pay this bill.</p>
+                  <div className="payment-methods">
+                    <label className="payment-method-option">
+                      <input type="radio" name="paymentMethod" value="Wallet" checked={selectedPaymentMethod === 'Wallet'} onChange={(e) => setSelectedPaymentMethod(e.target.value)} />
+                      <span>💳 Wallet</span>
+                    </label>
+                    <label className="payment-method-option">
+                      <input type="radio" name="paymentMethod" value="Cashfree" checked={selectedPaymentMethod === 'Cashfree'} onChange={(e) => setSelectedPaymentMethod(e.target.value)} />
+                      <span>💰 Cashfree</span>
+                    </label>
+                  </div>
+                  <button className="btn-pay-confirm" disabled={!selectedPaymentMethod} onClick={handlePayNow}>{loading ? 'Processing...' : 'Pay Bill'}</button>
                 </div>
               </Modal>
 
-              {/* Remove old payment success section as it's now handled by modals */}
-
-              {categoryTransactions.length > 0 && (
-                <div className="category-transactions">
-                  <h4>Recent {selectedCategory} Transactions</h4>
-                  <table className="transactions-table">
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Consumer</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {categoryTransactions.map((txn) => (
-                        <tr key={txn.id}>
-                          <td>{new Date(txn.transactionDate).toLocaleDateString()}</td>
-                          <td>{txn.consumerNumber}</td>
-                          <td>₹{(parseInt(txn.amount) / 100).toFixed(2)}</td>
-                          <td><span className={`status ${txn.status.toLowerCase()}`}>{txn.status}</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+          <Modal isOpen={showAddBillerModal} onClose={() => {
+            setShowAddBillerModal(false);
+            setNewBillerId('');
+          }}>
+            <div className="bill-modal">
+              <h3>Add New Biller</h3>
+              <form onSubmit={handleAddBiller}>
+                <div className="form-group">
+                  <label>Biller ID *</label>
+                  <input
+                    type="text"
+                    placeholder="Enter Biller ID (e.g., OTME00005XXZ43)"
+                    value={newBillerId}
+                    onChange={(e) => setNewBillerId(e.target.value)}
+                    required
+                  />
                 </div>
-              )}
+                <button type="submit" className="btn-fetch" disabled={loading}>
+                  {loading ? 'Adding...' : 'Add Biller'}
+                </button>
+              </form>
             </div>
-          )}
-        </main>
+          </Modal>
       </div>
+
+      {showInProgressModal && paymentResponse && paymentRequest && (
+        <PaymentInProgress
+          billerCategory={selectedBiller?.billerCategory || 'Bill'}
+          customerName={paymentRequest.billerResponse?.customerName || 'N/A'}
+          customerMobile={paymentRequest.customerInfo?.customerMobile || ''}
+          amount={parseInt(paymentResponse.respAmount)}
+          txnRefId={paymentResponse.txnRefId}
+          requestId={paymentResponse.requestId}
+          onCheckStatus={handleCheckStatus}
+          onBackToHome={handleMakeAnotherPayment}
+        />
+      )}
+
+      {showSuccessModal && paymentResponse && paymentRequest && (
+        <PaymentSuccess
+          billerCategory={selectedBiller?.billerCategory || 'Bill'}
+          customerName={paymentRequest.billerResponse?.customerName || 'N/A'}
+          customerMobile={paymentRequest.customerInfo?.customerMobile || ''}
+          customerEmail={paymentRequest.customerInfo?.customerEmail || ''}
+          amount={parseInt(paymentResponse.respAmount)}
+          txnRefId={paymentResponse.txnRefId}
+          requestId={paymentResponse.requestId}
+          paymentDate={new Date().toLocaleDateString('en-IN')}
+          onDownloadReceipt={handleDownloadReceipt}
+          onMakeAnotherPayment={handleMakeAnotherPayment}
+        />
+      )}
+
+      {showFailedModal && paymentResponse && paymentRequest && (
+        <PaymentFailed
+          customerName={paymentRequest.billerResponse?.customerName || 'N/A'}
+          customerMobile={paymentRequest.customerInfo?.customerMobile || ''}
+          customerEmail={paymentRequest.customerInfo?.customerEmail || ''}
+          amount={parseInt(paymentResponse.respAmount || paymentRequest.amountInfo?.amount || '0')}
+          responseCode={paymentResponse.responseCode}
+          responseReason={paymentResponse.responseReason}
+          txnRefId={paymentResponse.txnRefId}
+          requestId={paymentResponse.requestId}
+          paymentDate={new Date().toLocaleDateString('en-IN')}
+          onRetryPayment={handleRetryPayment}
+          onBackToHome={handleMakeAnotherPayment}
+        />
+      )}
     </div>
   );
 };

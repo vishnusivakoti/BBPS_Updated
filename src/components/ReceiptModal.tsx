@@ -37,7 +37,7 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, receiptDat
 
                                     [B Assured]
 
-BBPS Transaction ID: ${receiptData.bbpsTransactionId}
+B-Connect Transaction ID: ${receiptData.bbpsTransactionId}
 Transaction Date & Time: ${receiptData.transactionDateTime}
 
 ----------------------------------------
@@ -103,7 +103,7 @@ Powered by BBPS
           <div className="receipt-section">
             <h3>Transaction Information</h3>
             <div className="receipt-row">
-              <span>BBPS Transaction ID:</span>
+              <span>B-Connect Transaction ID:</span>
               <strong>{receiptData.bbpsTransactionId}</strong>
             </div>
             <div className="receipt-row">

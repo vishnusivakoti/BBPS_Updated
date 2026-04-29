@@ -1,0 +1,87 @@
+.sidebar {
+  width: 240px;
+  background: #1d1b7a;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  padding: 15px 10px;
+  color: #c7c7ff;
+  z-index: 100;
+  left: 0;
+  top: 0;
+}
+
+.logo-area {
+  display: flex;
+  align-items: center;
+  padding: 10px 8px;
+  margin-bottom: 20px;
+}
+
+.logo-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.logo-text {
+  margin-left: 14px;
+  font-size: 18px;
+  font-weight: 600;
+  color: white;
+}
+
+.menu {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex-grow: 1;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  margin: 6px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.menu-item:hover {
+  background: #3835d1;
+  color: white;
+}
+
+.menu-item.active {
+  background: #4f48e1;
+  color: white;
+}
+
+.icon {
+  font-size: 20px;
+  min-width: 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.label {
+  margin-left: 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.bottom-account {
+  display: flex;
+  align-items: center;
+  padding: 14px;
+  border-radius: 8px;
+  background: #25239b;
+  cursor: pointer;
+}
+
+.bottom-account:hover {
+  background: #3835d1;
+  color: white;
+}

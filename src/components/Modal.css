@@ -66,3 +66,12 @@
   background-color: var(--light-gray);
   transform: rotate(90deg);
 }
+.modal-logo {
+  position: absolute;
+  top: 1rem;
+  right: 4rem;
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+  z-index: 1;
+}

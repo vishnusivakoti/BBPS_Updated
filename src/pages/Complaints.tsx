@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.png';
+import bAssuredLogo from '../assets_a1/B Assured Logo_PNG.png';
 import RegisterComplaint from '../components/RegisterComplaint';
 import TrackComplaint from '../components/TrackComplaint';
 import AllComplaints from '../components/AllComplaints';
@@ -171,7 +172,10 @@ const Complaints: React.FC = () => {
 
       {/* Main Content */}
       <div style={{ marginLeft: '250px', flex: 1, padding: '30px' }}>
-        <h1 style={{ marginBottom: '30px', color: '#004c8c' }}>Complaints Management</h1>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+          <h1 style={{ margin: 0, color: '#004c8c' }}>Complaints Management</h1>
+          <img src={bAssuredLogo} alt="B Assured" style={{ width: '100px', height: '100px', objectFit: 'contain' }} />
+        </div>
         
         {activeTab === 'register' && <RegisterComplaint />}
         {activeTab === 'track' && <TrackComplaint />}
